@@ -24,7 +24,15 @@ O total de tokens de cada modelo no detalhe diário inclui a escrita de cache. O
 
 ## Instalação
 
-O projeto usa **WPF e .NET 8**. Para compilar, instale o [SDK do .NET 8 para Windows x64](https://dotnet.microsoft.com/download/dotnet/8.0) e o [Git](https://git-scm.com/download/win). Para executar uma cópia já compilada, basta o **.NET 8 Desktop Runtime x64**.
+1. Baixe o [TokenBar para Windows 11 x64](https://github.com/luciano-andrade-isi/token-bar/releases/latest/download/TokenBar-win-x64.zip).
+2. Extraia o ZIP em uma pasta de sua escolha. Mantenha o executável e o guia HTML juntos.
+3. Execute `TokenBar.exe` e clique no widget para abrir o painel. O pacote inclui o .NET 8.
+
+Para atualizar, escolha **Sair** no menu do widget e extraia a nova versão na mesma pasta. O ZIP contém apenas o executável e o guia, então você pode manter o `settings.json` local.
+
+### Compilar pelo código-fonte
+
+O projeto usa **WPF e .NET 8**. Para compilar, instale o [SDK do .NET 8 para Windows x64](https://dotnet.microsoft.com/download/dotnet/8.0) e o [Git](https://git-scm.com/download/win).
 
 Abra o PowerShell e execute os comandos abaixo. A primeira compilação restaura as dependências do NuGet.
 
