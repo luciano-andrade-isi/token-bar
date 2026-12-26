@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TokenBar | Configurar o Claude Code com New Relic</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #162c32;
+      --muted: #50666a;
+      --line: #d4e0dd;
+      --paper: #f7f9f6;
+      --teal: #006950;
+      --mint: #e2f4ec;
+      font: 16px/1.58 "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      scroll-padding-top: 1.5rem;
+    }
+    * { box-sizing: border-box }
+    body, h1, h2, h3, p { margin: 0 }
+    a { color: var(--teal); font-weight: 600; text-underline-offset: .22em }
+    a:hover { text-decoration-thickness: 2px }
+    button, select, input { font: inherit }
+    button, select { cursor: pointer }
+    :focus-visible { outline: 3px solid #c7732b; outline-offset: 4px }
+    .wrap { width: min(1100px, 91%); margin: auto }
+    header { background: #0e2d2d; color: white; padding: 2.1rem 0 3rem }
+    header .wrap, .actions, .toolbar, .row, footer { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap }
+    .brand { font-size: 1.18rem; font-weight: 720; letter-spacing: -.03em }
+    .brand span { color: #82edbf; font-weight: 450 }
+    header button { margin-left: auto; background: transparent; color: white; border: 1px solid #638280 }
+    header h1 { width: 100%; font-size: clamp(2.1rem, 5vw, 3.5rem); line-height: 1.08; letter-spacing: -.055em; margin: 1rem 0 0 }
+    header p { color: #d5e7e1; max-width: 65ch }
+    main { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 4rem; padding: 2.6rem 0 }
+    aside { position: sticky; top: 1.5rem; align-self: start }
+    nav a { display: block; text-decoration: none; padding: .56rem .75rem; border-left: 2px solid var(--line); color: var(--muted); font-size: .95rem }
+    nav a:hover, nav a:focus { color: var(--teal); border-color: var(--teal); background: var(--mint) }
+    aside p, small { color: var(--muted); font-size: .88rem }
+    aside p { margin-top: 1.3rem }
+    section { padding: 0 0 2.2rem; margin-bottom: 2.2rem; border-bottom: 1px solid var(--line) }
+    section:last-child { border: 0; margin: 0 }
+    h2 { font-size: clamp(1.4rem, 3.5vw, 1.9rem); line-height: 1.22; letter-spacing: -.035em; margin-bottom: 1rem }
+    h2 span { color: var(--teal); margin-right: .4em; font-variant-numeric: tabular-nums }
+    h3 { font-size: 1.04rem; margin-top: 1.25rem; margin-bottom: .45rem }
+    p + p, .actions, .row, .note, details, .snippet, .toolbar { margin-top: 1rem }
+    ol, ul { margin: .9rem 0; padding-left: 1.4rem }
+    li + li { margin-top: .5rem }
+    button, .primary, select, input { padding: .55rem .85rem; border: 1px solid #a8bcb7; background: white; color: var(--ink); border-radius: .45rem; min-height: 42px }
+    button, .primary { font-weight: 650; font-size: .91rem }
+    .primary { display: inline-block; text-decoration: none; color: #fff; background: var(--teal); border-color: var(--teal) }
+    .primary:hover { background: #005541 }
+    label { font-weight: 600 }
+    .row label { display: flex; gap: .55rem; align-items: center; flex-wrap: wrap }
+    input { width: 10.5rem; font-weight: 450 }
+    .note { border-left: 3px solid #049973; padding: .8rem 1rem; background: var(--mint) }
+    .warning { border-color: #be752b; background: #fff2df }
+    .keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; margin-top: 1.4rem }
+    .keys > div { border-top: 2px solid #83b4a5; padding-top: .8rem }
+    .keys h3 { margin-top: 0; color: var(--teal) }
+    details { border: 1px solid var(--line); background: white; padding: .8rem 1rem; border-radius: .5rem }
+    summary { cursor: pointer; color: var(--teal); font-weight: 650 }
+    details p { margin-top: .75rem }
+    code, pre { font: .88rem/1.6 Consolas, "Liberation Mono", monospace; overflow-wrap: anywhere }
+    p code, li code, .note code { color: #075946; background: #e7efeb; padding: .1rem .28rem; border-radius: .2rem }
+    .snippet { border-radius: .6rem; background: #132b31; color: #eefaf8; overflow: hidden }
+    .toolbar { margin: 0; border-bottom: 1px solid #426265; padding: .6rem 1rem; justify-content: space-between; font-size: .92rem }
+    .toolbar button { min-height: 34px; padding: .3rem .7rem; color: #c4f6e5; background: transparent; border-color: #72948e }
+    .toolbar button:hover { background: #27474a }
+    pre { margin: 0; padding: 1rem; white-space: pre-wrap; tab-size: 2 }
+    [role=status] { display: block; color: #a3eed0; font-size: .85rem; padding: 0 1rem }
+    [role=status]:not(:empty) { padding-bottom: .85rem }
+    footer { border-top: 1px solid var(--line); padding: 1.5rem 0 2.5rem; font-size: .9rem }
+    @media (max-width: 800px) {
+      main { display: block }
+      aside { position: static; margin-bottom: 2rem }
+      nav { display: flex; flex-wrap: wrap; gap: .35rem }
+      nav a { border: 1px solid var(--line); border-radius: .4rem; padding: .35rem .6rem }
+      aside p { margin-top: .7rem }
+      .keys { grid-template-columns: 1fr }
+      header { padding: 1.4rem 0 2rem }
+    }
+    @media print {
+      :root { font-size: 10pt; color: #111; background: white }
+      .wrap { width: 100% }
+      header, header p, .snippet, .toolbar { background: white; color: #111; padding: 0 }
+      header { padding-bottom: 1rem }
+      .brand span, .primary { color: #111; background: none }
+      .primary { padding: 0; border: none; text-decoration: underline }
+      main { display: block; padding: 0 }
+      aside, button, .row { display: none }
+      .snippet { border: 1px solid #888; break-inside: avoid }
+      .toolbar { padding: .6rem 1rem }
+      h2, h3 { break-after: avoid }
+      .note, .keys { break-inside: avoid }
+      a[href^="https"]::after { content: " (" attr(href) ")"; font-weight: normal; font-size: .8em; overflow-wrap: anywhere }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">TokenBar <span> / </span> New Relic</div>
+      <button type="button" id="print">Imprimir ou salvar em PDF</button>
+      <h1>Consumo do Claude Code<br>no TokenBar</h1>
+      <p>Configure um PC com Windows, uma sessão na nuvem ou ambos. O Claude Code envia métricas ao New Relic e o TokenBar consulta o histórico da conta.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <aside>
+      <nav aria-label="Etapas">
+        <a href="#chaves">1. Conta e chaves</a>
+        <a href="#tokenbar">2. Consulta no TokenBar</a>
+        <a href="#pc">3. Envio pelo PC</a>
+        <a href="#nuvem">4. Envio pela nuvem</a>
+        <a href="#teste">5. Teste do histórico</a>
+        <a href="#troca">Trocar uma chave</a>
+      </nav>
+      <p>Se você já usa o New Relic, entre na mesma conta em todos os dispositivos. Para adicionar outro PC, repita as etapas 2 e 3 nele.</p>
+    </aside>
+    <article>
+      <section id="chaves">
+        <h2><span>1.</span> Conta e chaves</h2>
+        <p>Entre no New Relic ou <a href="https://newrelic.com/signup" target="_blank" rel="noopener noreferrer">crie uma conta gratuita</a>. Selecione a região da sua conta. A escolha atualiza os links e os endereços de envio neste guia.</p>
+        <div class="row">
+          <label for="region">Região do New Relic
+            <select id="region">
+              <option value="us">Estados Unidos</option>
+              <option value="eu">Europa</option>
+            </select>
+          </label>
+          <a class="primary" data-page="api-keys" href="https://one.newrelic.com/api-keys" target="_blank" rel="noopener noreferrer">Abrir API Keys ↗</a>
+        </div>
+        <ol>
+          <li>Na página <strong>API Keys</strong>, selecione a conta e anote o número em <strong>Account</strong>. Esse número é o <strong>Account ID</strong>.</li>
+          <li>Clique em <strong>Create a key</strong>, escolha o tipo abaixo, dê um nome à chave e clique em <strong>Save</strong>. Se você já tem uma chave válida, pode usá-la.</li>
+        </ol>
+        <div class="keys">
+          <div>
+            <h3>User · consulta</h3>
+            <p>Use no TokenBar. A chave de usuário permite consultar o NerdGraph com as permissões da sua conta. Exemplo de nome <code>TokenBar - Consulta</code>.</p>
+          </div>
+          <div>
+            <h3>Ingest - License · envio</h3>
+            <p>Use no Claude Code. Crie uma chave por origem para poder revogá-la individualmente. Exemplos <code>TokenBar - PC-2</code> e <code>TokenBar - Nuvem</code>.</p>
+          </div>
+        </div>
+        <div class="note">Guarde os valores completos em um local privado. Este guia usa apenas marcadores de exemplo. Substitua-os no computador ou no ambiente do Claude.</div>
+        <details>
+          <summary>A cópia da chave contém asteriscos?</summary>
+          <p>Na linha da chave, use <strong>… → Copy key ID</strong>. Abra o <a data-page="nerdgraph-graphiql" href="https://one.newrelic.com/nerdgraph-graphiql" target="_blank" rel="noopener noreferrer">NerdGraph Explorer ↗</a> na mesma região e cole a consulta abaixo.</p>
+          <p>Troque <code>ID_DA_CHAVE</code> pelo ID copiado. Para uma User key, troque também <code>INGEST</code> por <code>USER</code>. Execute e copie apenas o valor de <code>key</code> no resultado. Se continuar mascarado, confirme a permissão de acesso ou crie sua própria chave.</p>
+          <div class="snippet">
+            <div class="toolbar">Consulta da chave <button type="button" data-copy="key-query">Copiar consulta</button></div>
+            <pre id="key-query">query {
+  actor {
+    apiAccess {
+      key(id: "ID_DA_CHAVE", keyType: INGEST) {
+        name
+        key
+      }
+    }
+  }
+}</pre>
+            <span role="status"></span>
+          </div>
+        </details>
+      </section>
+      <section id="tokenbar">
+        <h2><span>2.</span> Consulta no TokenBar</h2>
+        <ol>
+          <li>Abra o painel do TokenBar na barra de tarefas e clique em <strong>Configurar</strong>.</li>
+          <li>Em <strong>Claude</strong>, ative <strong>Histórico pelo New Relic</strong>. O botão <strong>Abrir guia</strong> abre este arquivo no navegador.</li>
+          <li>Preencha <strong>Account ID</strong> com o número da conta e <strong>User key de consulta</strong> com o valor completo da chave do tipo User.</li>
+          <li>Deixe <strong>Região Europa</strong> <strong id="region-setting">desligada</strong> para a região selecionada e clique em <strong>Salvar</strong>.</li>
+        </ol>
+        <p>O Windows cifra a chave de consulta para o usuário atual. Se você mudar de computador, informe a chave novamente no painel. Para acompanhar só as tarefas cloud, avance para a <a href="#nuvem">etapa 4</a>.</p>
+      </section>
+      <section id="pc">
+        <h2><span>3.</span> Envio pelo PC</h2>
+        <p>Use um identificador diferente em cada máquina. O nome aparece no detalhamento diário do TokenBar. Use letras, números, hífen ou sublinhado.</p>
+        <div class="row">
+          <label for="device">Nome deste PC
+            <input id="device" value="PC-2" maxlength="24" pattern="[A-Za-z0-9_-]+" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <ol>
+          <li>Em <strong>Configurar → Claude</strong>, clique em <strong>Abrir settings.json do Claude</strong>. O botão abre o arquivo no Bloco de Notas. O caminho padrão é <code>%USERPROFILE%\.claude\settings.json</code>. Se definiu <code>CLAUDE_CONFIG_DIR</code>, o botão usa essa pasta. Faça uma cópia do arquivo atual.</li>
+          <li>Se o arquivo estiver vazio, cole o bloco inteiro. Se já contiver configurações, adicione apenas as propriedades de <code>env</code> ao objeto existente. Preserve as demais opções e evite repetir a propriedade <code>env</code>.</li>
+          <li>Troque <code>SUA_LICENSE_KEY</code> pela chave <strong>Ingest - License</strong> do PC, mantendo <code>api-key=</code>. Salve e abra uma nova sessão do Claude Code.</li>
+        </ol>
+        <div class="snippet">
+          <div class="toolbar">settings.json <button type="button" data-copy="pc-config">Copiar JSON</button></div>
+          <pre id="pc-config">{
+  "env": {
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+    "OTEL_METRICS_EXPORTER": "otlp",
+    "OTEL_LOGS_EXPORTER": "none",
+    "OTEL_TRACES_EXPORTER": "none",
+    "OTEL_EXPORTER_OTLP_METRICS_PROTOCOL": "http/protobuf",
+    "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT": "https://otlp.nr-data.net/v1/metrics",
+    "OTEL_EXPORTER_OTLP_METRICS_HEADERS": "api-key=SUA_LICENSE_KEY",
+    "OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE": "delta",
+    "OTEL_METRICS_INCLUDE_ACCOUNT_UUID": "false",
+    "OTEL_METRICS_INCLUDE_SESSION_ID": "false",
+    "OTEL_LOG_TOOL_DETAILS": "0",
+    "OTEL_RESOURCE_ATTRIBUTES": "tokenbar.device=PC-2"
+  }
+}</pre>
+          <span role="status"></span>
+        </div>
+        <p class="note">Para renomear o PC depois da configuração inicial, acesse <strong>Configurar → Claude → Histórico pelo New Relic</strong> no TokenBar. Edite <strong>Nome do PC</strong>, clique em <strong>Salvar</strong> e inicie uma nova sessão do Claude. Os registros anteriores conservam o nome antigo.</p>
+        <p>A chave de envio fica em texto simples no arquivo do Claude. Mantenha o arquivo fora do repositório e de pastas compartilhadas.</p>
+      </section>
+      <section id="nuvem">
+        <h2><span>4.</span> Envio direto pela nuvem</h2>
+        <p>Faça esta etapa para cada ambiente cloud que você usa. O envio direto funciona com uma chave de ingestão exclusiva para a nuvem.</p>
+        <p class="note warning"><strong>Visibilidade da chave.</strong> Quem usa o ambiente pode ler as variáveis e enviar dados à sua conta. Use esta opção somente em um ambiente privado. Para ambientes compartilhados, use um coletor que mantenha a chave fora do Claude.</p>
+        <ol>
+          <li>Abra o <a href="https://claude.ai/code" target="_blank" rel="noopener noreferrer">Claude Code na web ↗</a> e use o seletor de ambientes para editar o ambiente desejado. No Claude Desktop, abra uma tarefa cloud e vá a <strong>… → Mais → Editar ambiente</strong>.</li>
+          <li>Em <strong>Acesso à rede</strong>, acrescente <code id="domain">otlp.nr-data.net</code> aos domínios permitidos, em uma linha própria. Mantenha as entradas existentes e clique em <strong>Concluído</strong>.</li>
+          <li>Abra <strong>Variáveis de ambiente</strong> e adicione o bloco abaixo. Se algum nome já existir, atualize a entrada correspondente. Substitua <code>SUA_LICENSE_KEY</code> pela chave de envio da nuvem.</li>
+          <li>Clique em <strong>Concluído → Salvar alterações</strong>. Se o Claude solicitar um login recente, autentique-se e salve novamente. Inicie uma nova tarefa nesse ambiente.</li>
+        </ol>
+        <div class="snippet">
+          <div class="toolbar">Variáveis do ambiente cloud <button type="button" data-copy="cloud-config">Copiar variáveis</button></div>
+          <pre id="cloud-config">CLAUDE_CODE_ENABLE_TELEMETRY=1
+OTEL_METRICS_EXPORTER=otlp
+OTEL_LOGS_EXPORTER=none
+OTEL_TRACES_EXPORTER=none
+OTEL_EXPORTER_OTLP_METRICS_PROTOCOL=http/protobuf
+OTEL_EXPORTER_OTLP_METRICS_ENDPOINT=https://otlp.nr-data.net/v1/metrics
+OTEL_EXPORTER_OTLP_METRICS_HEADERS=api-key=SUA_LICENSE_KEY
+OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta
+OTEL_METRICS_INCLUDE_ACCOUNT_UUID=false
+OTEL_METRICS_INCLUDE_SESSION_ID=false
+OTEL_LOG_TOOL_DETAILS=0
+OTEL_RESOURCE_ATTRIBUTES=tokenbar.device=Nuvem</pre>
+          <span role="status"></span>
+        </div>
+      </section>
+      <section id="teste">
+        <h2><span>5.</span> Teste do histórico</h2>
+        <p>Em <strong>Configurar → Claude</strong>, clique em <strong>Testar conexão e envio</strong>. O botão verifica a consulta, mostra as origens do mês e envia uma métrica de diagnóstico pelo PC. Essa métrica fica fora do consumo de tokens. Para confirmar o envio da nuvem, faça o teste abaixo.</p>
+        <ol>
+          <li>Em cada origem configurada, abra uma sessão nova e envie uma mensagem curta, como <em>Responda apenas OK, sem usar ferramentas.</em> Aguarde alguns minutos para a exportação e o processamento.</li>
+          <li>Abra o <a data-page="" href="https://one.newrelic.com/" target="_blank" rel="noopener noreferrer">painel do New Relic ↗</a>. Selecione a conta, abra <strong>Query your data</strong> ou <strong>Query builder</strong> e execute a consulta NRQL abaixo.</li>
+          <li>Confira se aparecem os nomes configurados, como <strong>PC-2</strong> e <strong>Nuvem</strong>. No TokenBar, use o botão direito → <strong>Atualizar agora</strong> e passe o mouse na barra de hoje.</li>
+        </ol>
+        <div class="snippet">
+          <div class="toolbar">NRQL · última hora <button type="button" data-copy="nrql">Copiar NRQL</button></div>
+          <pre id="nrql">FROM Metric
+SELECT sum(claude_code.token.usage) AS tokens
+WHERE metricName = 'claude_code.token.usage'
+  AND tokenbar.device IS NOT NULL
+FACET tokenbar.device, model, type
+SINCE 1 hour ago LIMIT MAX</pre>
+          <span role="status"></span>
+        </div>
+        <p class="note">O gráfico soma entrada nova e saída, sem cache. A tabela mostra leitura, escrita e cache por modelo. O tooltip detalha o uso por modelo e origem. A coleta começa na ativação. Sessões anteriores ficam fora do histórico do New Relic.</p>
+        <details>
+          <summary>O histórico ainda não apareceu</summary>
+          <p><strong>Sem métricas no New Relic.</strong> Confira a região, a License key, o prefixo <code>api-key=</code> e a presença de <code>tokenbar.device</code>. Na nuvem, confirme o domínio permitido e o ambiente escolhido na nova sessão.</p>
+          <p><strong>Com métricas no New Relic.</strong> Confira o Account ID, a região e a User key no TokenBar. Enquanto não há métricas do mês ou a consulta falha, o painel mostra registros locais. A consulta mensal pode demorar um pouco mais para refletir uma tarefa recente.</p>
+        </details>
+      </section>
+      <section id="troca">
+        <h2>Trocar uma chave</h2>
+        <p>Na página <a data-page="api-keys" href="https://one.newrelic.com/api-keys" target="_blank" rel="noopener noreferrer">API Keys ↗</a>, crie outra chave do mesmo tipo e na mesma conta. Se for uma <strong>User key</strong>, atualize o campo de consulta em cada TokenBar. Se for uma <strong>License key</strong>, substitua a chave no cabeçalho de envio da origem correspondente e inicie uma nova sessão.</p>
+        <p>Repita o teste da etapa 5. Quando todos os dispositivos que dependiam da chave anterior estiverem funcionando com a nova, desative a antiga pelo menu <strong>… → Deactivate</strong>, se disponível.</p>
+      </section>
+    </article>
+  </main>
+  <footer class="wrap">
+    <strong>Documentação</strong>
+    <a href="https://docs.newrelic.com/docs/apis/intro-apis/new-relic-api-keys/" target="_blank" rel="noopener noreferrer">Chaves do New Relic</a>
+    <a href="https://docs.newrelic.com/docs/opentelemetry/best-practices/opentelemetry-otlp/" target="_blank" rel="noopener noreferrer">Envio OTLP</a>
+    <a href="https://code.claude.com/docs/en/monitoring-usage" target="_blank" rel="noopener noreferrer">Métricas do Claude Code</a>
+    <a href="https://code.claude.com/docs/en/cloud-environments" target="_blank" rel="noopener noreferrer">Ambientes cloud</a>
+  </footer>
+  <script>
+    const byId = id => document.getElementById(id);
+    const region = byId('region');
+    const device = byId('device');
+    const pc = byId('pc-config');
+    const cloud = byId('cloud-config');
+    const template = JSON.parse(pc.textContent);
+    const cloudTemplate = cloud.textContent;
+    function updateGuide() {
+      const eu = region.value === 'eu';
+      const portal = eu ? 'https://one.eu.newrelic.com/' : 'https://one.newrelic.com/';
+      const host = eu ? 'otlp.eu01.nr-data.net' : 'otlp.nr-data.net';
+      for (const link of document.querySelectorAll('[data-page]')) {
+        link.href = portal + link.dataset.page;
+      }
+      byId('region-setting').textContent = eu ? 'ligada' : 'desligada';
+      byId('domain').textContent = host;
+      template.env.OTEL_EXPORTER_OTLP_METRICS_ENDPOINT = 'https://' + host + '/v1/metrics';
+      const name = device.value.trim();
+      const valid = /^[A-Za-z0-9_-]{1,24}$/.test(name) && name.toLowerCase() !== 'nuvem';
+      device.setCustomValidity(valid ? '' : 'Use um nome de PC com letras, números, hífen ou sublinhado. Reserve Nuvem para o ambiente cloud.');
+      template.env.OTEL_RESOURCE_ATTRIBUTES = 'tokenbar.device=' + (valid ? name : 'PC-2');
+      pc.textContent = JSON.stringify(template, null, 2);
+      cloud.textContent = cloudTemplate.replace('otlp.nr-data.net', host);
+      for (const status of document.querySelectorAll('[role=status]')) status.textContent = '';
+    }
+    region.addEventListener('change', updateGuide);
+    device.addEventListener('input', updateGuide);
+    byId('print').addEventListener('click', () => window.print());
+    for (const button of document.querySelectorAll('[data-copy]')) {
+      button.addEventListener('click', async () => {
+        const block = byId(button.dataset.copy);
+        if (block === pc && !device.reportValidity()) return;
+        const status = block.nextElementSibling;
+        try {
+          await navigator.clipboard.writeText(block.textContent);
+          status.textContent = 'Copiado.';
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(block);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          status.textContent = 'Texto selecionado. Pressione Ctrl+C para copiar.';
+        }
+      });
+    }
+    updateGuide();
+  </script>
+</body>
+</html>

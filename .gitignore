@@ -1,0 +1,16 @@
+# Configurações locais e cópias de segurança
+settings.json*
+*.local.json
+.env
+.env.*
+*.dpapi
+*.log
+
+# Compilação e publicação do .NET
+bin/
+obj/
+*.exe
+*.pdb
+*.dll
+*.user
+.vs/
