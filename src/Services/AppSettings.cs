@@ -78,7 +78,7 @@ public sealed class AppSettings
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    public static AppSettings Load()
+    public static AppSettings Load(bool preserveFile = false)
     {
         AppSettings s;
         try
@@ -102,7 +102,7 @@ public sealed class AppSettings
             if (!s.Providers.Any(p => p.Id == id)) s.Providers.Add(new ProviderSettings { Id = id });
         s.RefreshMinutes = Math.Clamp(s.RefreshMinutes, 1, 120);
         s.FlyoutOpacity = Math.Clamp(s.FlyoutOpacity, 0, 100);
-        s.Save();
+        if (!preserveFile) s.Save();
         return s;
     }
 
@@ -122,6 +122,9 @@ public sealed class AppSettings
 
     /// <summary>Cópia independente, para editar sem mexer nas configurações em uso.</summary>
     public AppSettings Clone() => JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(this, Options), Options)!;
+
+    internal bool Matches(AppSettings other) =>
+        JsonSerializer.Serialize(this, Options) == JsonSerializer.Serialize(other, Options);
 
     /// <summary>Escolhe uma posição inicial que não fique em cima do botão de Widgets do Windows.</summary>
     private static AppSettings FirstRun()

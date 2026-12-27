@@ -28,7 +28,9 @@ O total de tokens de cada modelo no detalhe diário inclui a escrita de cache. O
 2. Extraia o ZIP em uma pasta de sua escolha. Mantenha o executável e o guia HTML juntos.
 3. Execute `TokenBar.exe` e clique no widget para abrir o painel. O pacote inclui o .NET 8.
 
-Para atualizar, escolha **Sair** no menu do widget e extraia a nova versão na mesma pasta. O ZIP contém apenas o executável e o guia, então você pode manter o `settings.json` local.
+Para atualizar, abra **Configurar → Verificar atualizações**. Se houver uma versão nova, clique em **Atualizar para v…**. O TokenBar verifica o SHA-256 do ZIP, substitui o executável e o guia e reinicia na mesma pasta. O processo preserva o `settings.json`. Salve as alterações pendentes antes de atualizar.
+
+Em versões antigas sem esse botão, escolha **Sair** no menu do widget e extraia o ZIP na mesma pasta.
 
 ### Compilar pelo código-fonte
 

@@ -24,6 +24,7 @@ public partial class FlyoutWindow
     private TextBlock? _formError;
     private string? _originalDevice;
     private string? _deviceName;
+    private CancellationTokenSource? _updateRequest;
 
     private void BeginEdit()
     {
@@ -42,6 +43,7 @@ public partial class FlyoutWindow
 
     private void EndEdit()
     {
+        _updateRequest?.Cancel();
         _editing = false;
         _draft = null;
         _providerList = null;
@@ -165,6 +167,7 @@ public partial class FlyoutWindow
         general.Children.Add(Setting("Opacidade do painel (%)", "De 0 a 100. Só com transparência do Windows ligada.", _opacityBox));
         general.Children.Add(Setting("Integrar com o notify do Codex", "Mostra quando o Codex termina ou pede aprovação.",
             Switch(d.CodexNotify, v => d.CodexNotify = v)));
+        general.Children.Add(UpdateControls());
 
         _formError = new TextBlock
         {
@@ -191,6 +194,81 @@ public partial class FlyoutWindow
         }, 1));
         return grid;
     }
+
+    private UIElement UpdateControls()
+    {
+        var status = new TextBlock
+        {
+            Text = $"Versão {ReleaseUpdate.Current}", FontSize = 11.5, Foreground = Res("FgSecondary"),
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0),
+        };
+        var button = new Button
+        {
+            Content = "Verificar atualizações", Style = (Style)FindResource("LinkButton"),
+            Foreground = Res("Fg"), Focusable = true, HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        var panel = new StackPanel { Margin = new Thickness(0, 14, 0, 0) };
+        panel.Children.Add(new Border
+        {
+            Child = button, BorderBrush = Res("Track"), BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(5), HorizontalAlignment = HorizontalAlignment.Left,
+        });
+        panel.Children.Add(status);
+        ReleaseUpdate? update = null;
+        button.Click += async (_, _) =>
+        {
+            if (update != null && HasPendingChanges())
+            {
+                status.Text = "Salve ou cancele suas alterações antes de atualizar.";
+                Place();
+                return;
+            }
+            using var request = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+            _updateRequest = request;
+            button.IsEnabled = false;
+            status.Text = update == null ? "Consultando o GitHub…" : "Baixando e verificando o pacote…";
+            try
+            {
+                if (update == null)
+                {
+                    update = await ReleaseUpdate.CheckAsync(request.Token);
+                    status.Text = update == null ? $"Versão {ReleaseUpdate.Current} atualizada."
+                        : $"Versão {ReleaseUpdate.Current} instalada. O TokenBar será reiniciado após a atualização.";
+                }
+                else
+                {
+                    Sections.IsEnabled = SaveButton.IsEnabled = false;
+                    await _app.InstallUpdateAsync(update, request.Token);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write("Atualização: " + ex.GetType().Name);
+                status.Text = ex switch
+                {
+                    InvalidDataException or InvalidOperationException => ex.Message,
+                    UnauthorizedAccessException => "Sem permissão para gravar na pasta do TokenBar.",
+                    OperationCanceledException => "Verificação ou download interrompido.",
+                    _ => "Não foi possível atualizar. Confira a conexão e tente novamente.",
+                };
+                update = null;
+            }
+            finally
+            {
+                _updateRequest = null;
+                Sections.IsEnabled = SaveButton.IsEnabled = button.IsEnabled = true;
+                button.Content = update == null ? "Verificar atualizações" : $"Atualizar para v{update.Version}";
+                Place();
+            }
+        };
+        return panel;
+    }
+
+    private bool HasPendingChanges() =>
+        _draft == null || !_draft.Matches(_app.Settings) || _deviceName != _originalDevice ||
+        _refreshBox!.Text.Trim() != _draft.RefreshMinutes.ToString(CultureInfo.InvariantCulture) ||
+        _opacityBox!.Text.Trim() != _draft.FlyoutOpacity.ToString(CultureInfo.InvariantCulture) ||
+        _offsetBox!.Text.Trim() != _draft.Offset.ToString("0.##", CultureInfo.InvariantCulture);
 
     /// <summary>Refeita ao reordenar; os valores ficam no rascunho, então nada se perde.</summary>
     private void FillProviders()

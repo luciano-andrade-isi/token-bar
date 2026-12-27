@@ -100,7 +100,11 @@ public partial class FlyoutWindow : Window
         HiddenAt = DateTime.Now;
         _clock.Stop();
         Hide();
-        if (!_returnFromExternalFile) _editing = false;
+        if (!_returnFromExternalFile)
+        {
+            _updateRequest?.Cancel();
+            _editing = false;
+        }
         _returnFromExternalFile = false;
         _app.Activity.MarkSeen(); // o que estava "concluída" já foi visto
     }

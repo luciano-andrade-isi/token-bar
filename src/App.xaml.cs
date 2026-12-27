@@ -32,6 +32,12 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (e.Args.FirstOrDefault() == UpdateInstaller.ApplyFlag)
+        {
+            UpdateInstaller.Apply(e.Args);
+            Shutdown();
+            return;
+        }
         if (e.Args.Length > 1 && e.Args[0] == MemoryGuard.RestartFlag)
         {
             MemoryGuard.CompleteRestart(e.Args);
@@ -48,7 +54,7 @@ public partial class App : Application
 
         _mutex = new Mutex(true, @"Local\TokenBar.SingleInstance", out var created);
         if (!created) { Shutdown(); return; }
-        _startupArgs = e.Args;
+        _startupArgs = e.Args.TakeWhile(a => a != UpdateInstaller.ReadyFlag).ToArray();
 
         DispatcherUnhandledException += (_, a) => { Log.Write("UI: " + a.Exception); a.Handled = true; };
         AppDomain.CurrentDomain.UnhandledException += (_, a) => Log.Write("fatal: " + a.ExceptionObject);
@@ -81,7 +87,7 @@ public partial class App : Application
         });
 
         var demo = e.Args.Contains("--demo");
-        Settings = AppSettings.Load();
+        Settings = AppSettings.Load(preserveFile: e.Args.Contains(UpdateInstaller.ReadyFlag));
         Usage = new UsageService(demo);
         Usage.Changed += RenderAll;
         Activity.Changed += RenderAll;
@@ -95,6 +101,7 @@ public partial class App : Application
         RenderAll();
         if (Settings.AutoPlace) AutoPlace();
         _widget.Show();
+        UpdateInstaller.ConfirmStartup(e.Args);
         _ = Usage.RefreshAllAsync();
         if (!demo) Activity.Start();
 
@@ -157,6 +164,21 @@ public partial class App : Application
     }
 
     public void ShowMenu() => _menu.Show(Forms.Cursor.Position);
+
+    internal async Task InstallUpdateAsync(ReleaseUpdate update, CancellationToken ct)
+    {
+        var staging = await update.DownloadAsync(ct);
+        try
+        {
+            await UpdateInstaller.StartAsync(staging, _startupArgs.Contains("--demo"), ct);
+        }
+        catch
+        {
+            UpdateInstaller.Cleanup(staging);
+            throw;
+        }
+        Quit();
+    }
 
     public void Quit()
     {
